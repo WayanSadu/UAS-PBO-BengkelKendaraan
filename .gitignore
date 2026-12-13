@@ -1,0 +1,13 @@
+# File sementara Python
+__pycache__/
+*.py[cod]
+
+# Lingkungan Python lokal
+.venv/
+venv/
+
+# Database lokal
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
