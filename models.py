@@ -23,3 +23,45 @@ def validasi_bilangan(nilai, nama_field, minimum=1):
             f"{nama_field} harus bilangan bulat minimal {minimum}."
         )
     return nilai
+
+
+class DataBerkode:
+    """Kode menjadi identitas tetap, sedangkan nama dapat divalidasi ulang."""
+
+    def __init__(self, kode, nama):
+        self.__kode = validasi_teks(kode, "Kode").upper()
+        self.nama = nama
+
+    @property
+    def kode(self):
+        return self.__kode
+
+    @property
+    def nama(self):
+        return self.__nama
+
+    @nama.setter
+    def nama(self, nilai):
+        self.__nama = validasi_teks(nilai, "Nama")
+
+
+class Pelanggan(DataBerkode):
+    """Pelanggan bengkel beserta status keanggotaannya."""
+
+    def __init__(self, kode, nama, member=False):
+        super().__init__(kode, nama)
+        self.member = member
+
+    @property
+    def member(self):
+        return self.__member
+
+    @member.setter
+    def member(self, nilai):
+        if type(nilai) is not bool:
+            raise DataTidakValidError("Status member harus True atau False.")
+        self.__member = nilai
+
+
+class Mekanik(DataBerkode):
+    """Mewarisi kode dan nama dari DataBerkode tanpa atribut tambahan."""
