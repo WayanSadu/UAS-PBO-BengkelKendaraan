@@ -13,11 +13,17 @@ class PelangganRepository:
             VALUES (?, ?, ?)
         """
 
+        simpan_sendiri = not self.koneksi.in_transaction
+
         try:
             self.koneksi.execute(query, (kode, nama, member))
-            self.koneksi.commit()
+
+            if simpan_sendiri:
+                self.koneksi.commit()
+
         except sqlite3.Error:
-            self.koneksi.rollback()
+            if simpan_sendiri:
+                self.koneksi.rollback()
             raise
 
 
