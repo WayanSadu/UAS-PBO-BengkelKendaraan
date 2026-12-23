@@ -184,4 +184,75 @@ class Mobil(Kendaraan):
     def tarif_jasa(self, layanan):
         if not isinstance(layanan, Layanan):
             raise DataTidakValidError("Objek layanan tidak valid.")
-        return layanan.tarif_dasar * self.FAKTOR_JASA        
+        return layanan.tarif_dasar * self.FAKTOR_JASA  
+
+
+    class RincianWorkOrder:
+    """Rincian milik work order; simpan harga saat transaksi dilakukan.
+
+    Method berawalan _ dipakai oleh WorkOrder. Service menambahkan rincian
+    melalui WorkOrder.tambah_layanan() dan WorkOrder.pakai_suku().
+    """
+
+    def __init__(self):
+        self.__jasa = []
+        self.__suku = []
+
+    @property
+    def jasa(self):
+        """Tuple (objek layanan, tarif tersimpan); tidak bisa di-append dari luar."""
+        return tuple(self.__jasa)
+
+    @property
+    def suku(self):
+        """Tuple (objek suku cadang, jumlah, harga satuan tersimpan)."""
+        return tuple(self.__suku)
+
+    def _tambah_jasa(self, layanan, tarif):
+        if not isinstance(layanan, Layanan):
+            raise DataTidakValidError("Objek layanan tidak valid.")
+        validasi_bilangan(tarif, "Tarif jasa")
+        self.__jasa.append((layanan, tarif))
+
+    def _tambah_suku(self, suku, jumlah):
+        if not isinstance(suku, SukuCadang):
+            raise DataTidakValidError("Objek suku cadang tidak valid.")
+        suku.ambil(jumlah)
+        self.__suku.append((suku, jumlah, suku.harga))
+
+    @classmethod
+    def dari_data(cls, jasa=(), suku=()):
+        """Pulihkan rincian tersimpan tanpa mengurangi stok untuk kedua kali.
+
+        jasa: iterable (Layanan, tarif_tersimpan).
+        suku: iterable (SukuCadang, jumlah, harga_satuan_tersimpan).
+        """
+        rincian = cls()
+        for layanan, tarif in jasa:
+            rincian._tambah_jasa(layanan, tarif)
+        for barang, jumlah, harga in suku:
+            if not isinstance(barang, SukuCadang):
+                raise DataTidakValidError("Objek suku cadang tidak valid.")
+            validasi_bilangan(jumlah, "Jumlah suku cadang")
+            validasi_bilangan(harga, "Harga satuan tersimpan")
+            # Stok sudah dikurangi saat transaksi awal, bukan saat membaca data.
+            rincian.__suku.append((barang, jumlah, harga))
+        return rincian
+
+    def subtotal_jasa(self):
+        return sum(tarif for _, tarif in self.jasa)
+
+    def subtotal_suku(self):
+        return sum(jumlah * harga for _, jumlah, harga in self.suku)
+
+
+class DiskonJasaMixin:
+    """Perilaku tambahan: diskon member hanya berlaku pada subtotal jasa."""
+
+    PERSEN_MEMBER = 10
+
+    def hitung_diskon(self, jasa, member):
+        validasi_bilangan(jasa, "Subtotal jasa", minimum=0)
+        if type(member) is not bool:
+            raise DataTidakValidError("Status member harus True atau False.")
+        return jasa * self.PERSEN_MEMBER // 100 if member else 0      
