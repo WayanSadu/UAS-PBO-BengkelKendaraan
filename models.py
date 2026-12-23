@@ -65,3 +65,53 @@ class Pelanggan(DataBerkode):
 
 class Mekanik(DataBerkode):
     """Mewarisi kode dan nama dari DataBerkode tanpa atribut tambahan."""
+
+
+    class Layanan(DataBerkode):
+    """Jenis pekerjaan servis dengan tarif dasar dalam rupiah bulat."""
+
+    def __init__(self, kode, nama, tarif_dasar):
+        super().__init__(kode, nama)
+        self.tarif_dasar = tarif_dasar
+
+    @property
+    def tarif_dasar(self):
+        return self.__tarif_dasar
+
+    @tarif_dasar.setter
+    def tarif_dasar(self, nilai):
+        self.__tarif_dasar = validasi_bilangan(nilai, "Tarif jasa")
+
+
+class SukuCadang(DataBerkode):
+    """Suku cadang dengan harga positif dan stok minimal nol."""
+
+    def __init__(self, kode, nama, harga, stok):
+        super().__init__(kode, nama)
+        self.harga = harga
+        self.stok = stok
+
+    @property
+    def harga(self):
+        return self.__harga
+
+    @harga.setter
+    def harga(self, nilai):
+        self.__harga = validasi_bilangan(nilai, "Harga suku cadang")
+
+    @property
+    def stok(self):
+        return self.__stok
+
+    @stok.setter
+    def stok(self, nilai):
+        self.__stok = validasi_bilangan(nilai, "Stok", minimum=0)
+
+    def ambil(self, jumlah):
+        """Kurangi stok hanya setelah semua pemeriksaan berhasil."""
+        validasi_bilangan(jumlah, "Jumlah suku cadang")
+        if jumlah > self.stok:
+            raise StokTidakCukupError(
+                f"Stok {self.nama} tidak cukup: tersedia {self.stok}, diminta {jumlah}."
+            )
+        self.stok -= jumlah
