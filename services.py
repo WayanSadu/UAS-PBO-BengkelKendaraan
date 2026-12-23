@@ -68,3 +68,131 @@ class BengkelService:
             )
 
         return nilai
+
+    @staticmethod
+    def _model(jenis, data):
+        pembuat = {
+            "pelanggan": Pelanggan,
+            "mekanik": Mekanik,
+            "layanan": Layanan,
+            "suku_cadang": SukuCadang
+        }
+
+        if jenis == "kendaraan":
+            tipe = data.get("jenis")
+
+            if tipe not in ("motor", "mobil"):
+                raise DataTidakValidError(
+                    "Jenis kendaraan harus motor atau mobil."
+                )
+
+            cls = Motor if tipe == "motor" else Mobil
+
+            return cls(
+                data["plat_nomor"],
+                data["merek"],
+                data["pelanggan_kode"]
+            )
+
+        if jenis not in pembuat:
+            raise DataTidakValidError("Jenis data tidak dikenal.")
+
+        return pembuat[jenis](**data)
+
+    @staticmethod
+    def _nilai(jenis, objek):
+        return tuple(
+            getattr(objek, nama)
+            for nama in KOLOM[jenis]
+        )
+
+    def semua(self, jenis):
+        return self.pastikan_fitur(jenis, "semua").semua()
+
+    def cari(self, jenis, kunci):
+        kunci = (
+            self._id(kunci)
+            if jenis == "work_order"
+            else self._kunci(kunci)
+        )
+
+        return self.pastikan_fitur(jenis, "cari").cari(kunci)
+
+    def tambah(self, jenis, data):
+        repo = self.pastikan_fitur(jenis, "tambah")
+        objek = self._model(jenis, data)
+
+        with self._transaksi():
+            if jenis == "kendaraan":
+                self.cari("pelanggan", objek.pelanggan_kode)
+
+            repo.tambah(*self._nilai(jenis, objek))
+
+        return objek
+
+    def ubah(self, jenis, kunci, data):
+        repo = self.pastikan_fitur(jenis, "ubah")
+        kunci = self._kunci(kunci)
+        objek = self._model(jenis, data)
+
+        if self._nilai(jenis, objek)[0] != kunci:
+            raise AturanBisnisError(
+                "Identitas data tidak boleh diganti."
+            )
+
+        with self._transaksi():
+            lama = self.cari(jenis, kunci)
+
+            if jenis == "kendaraan":
+                self.cari("pelanggan", objek.pelanggan_kode)
+
+                berubah = (
+                    lama.jenis != objek.jenis
+                    or lama.pelanggan_kode != objek.pelanggan_kode
+                )
+
+                if berubah:
+                    wo_repo = self.pastikan_fitur(
+                        "work_order", "menggunakan_kendaraan"
+                    )
+
+                    if wo_repo.menggunakan_kendaraan(kunci):
+                        raise AturanBisnisError(
+                            "Pemilik dan jenis kendaraan yang sudah "
+                            "diservis tidak boleh diganti."
+                        )
+
+            repo.ubah(*self._nilai(jenis, objek))
+
+        return objek
+
+    def hapus(self, jenis, kunci):
+        repo = self.pastikan_fitur(jenis, "hapus")
+        kunci = self._kunci(kunci)
+
+        with self._transaksi():
+            self.cari(jenis, kunci)
+            # Repository/foreign key menolak data master
+            # yang masih digunakan.
+            repo.hapus(kunci)
+
+    def cari_pelanggan(self, nama):
+        if not isinstance(nama, str) or not nama.strip():
+            raise DataTidakValidError(
+                "Nama pencarian wajib diisi."
+            )
+
+        nama = nama.strip().casefold()
+
+        return [
+            p for p in self.semua("pelanggan")
+            if nama in p.nama.casefold()
+        ]
+
+    def kendaraan_pelanggan(self, kode):
+        kode = self._kunci(kode)
+
+        return [
+            k for k in self.semua("kendaraan")
+            if k.pelanggan_kode == kode
+        ]
