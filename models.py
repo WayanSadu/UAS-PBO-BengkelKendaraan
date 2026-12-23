@@ -115,3 +115,73 @@ class SukuCadang(DataBerkode):
                 f"Stok {self.nama} tidak cukup: tersedia {self.stok}, diminta {jumlah}."
             )
         self.stok -= jumlah
+
+
+class Kendaraan(ABC):
+    """Abstraksi kendaraan; tarif jasa wajib ditentukan class turunannya."""
+
+    def __init__(self, plat_nomor, merek, pelanggan_kode):
+        self.__plat_nomor = validasi_teks(plat_nomor, "Plat nomor").upper()
+        self.merek = merek
+        self.pelanggan_kode = pelanggan_kode
+
+    @property
+    def plat_nomor(self):
+        return self.__plat_nomor
+
+    @property
+    def merek(self):
+        return self.__merek
+
+    @merek.setter
+    def merek(self, nilai):
+        self.__merek = validasi_teks(nilai, "Merek kendaraan")
+
+    @property
+    def pelanggan_kode(self):
+        return self.__pelanggan_kode
+
+    @pelanggan_kode.setter
+    def pelanggan_kode(self, nilai):
+        self.__pelanggan_kode = validasi_teks(nilai, "Kode pemilik").upper()
+
+    @property
+    def jenis(self):
+        return type(self).__name__.lower()
+
+    @abstractmethod
+    def tarif_jasa(self, layanan):
+        """Turunan wajib menentukan tarif untuk jenis kendaraannya."""
+        raise NotImplementedError
+
+    @classmethod
+    def dari_data(cls, plat_nomor, merek, pelanggan_kode):
+        return cls(plat_nomor, merek, pelanggan_kode)
+
+    def __str__(self):
+        return f"{type(self).__name__} {self.plat_nomor}"
+
+    def __eq__(self, lain):
+        return type(self) is type(lain) and self.plat_nomor == lain.plat_nomor
+
+
+class Motor(Kendaraan):
+    """Tarif motor sama dengan tarif dasar layanan."""
+
+    FAKTOR_JASA = 1
+
+    def tarif_jasa(self, layanan):
+        if not isinstance(layanan, Layanan):
+            raise DataTidakValidError("Objek layanan tidak valid.")
+        return layanan.tarif_dasar * self.FAKTOR_JASA
+
+
+class Mobil(Kendaraan):
+    """Tarif mobil dua kali tarif dasar, mengikuti aturan proyek UTS."""
+
+    FAKTOR_JASA = 2
+
+    def tarif_jasa(self, layanan):
+        if not isinstance(layanan, Layanan):
+            raise DataTidakValidError("Objek layanan tidak valid.")
+        return layanan.tarif_dasar * self.FAKTOR_JASA        
