@@ -130,75 +130,7 @@ Diagram ini menampilkan **sembilan class utama beserta atribut utamanya**.
 `DataBerkode` ikut ditampilkan agar kode dan nama yang diwarisi oleh pelanggan,
 mekanik, layanan, serta suku cadang terlihat jelas.
 
-```mermaid
-classDiagram
-    direction TB
-
-    class DataBerkode {
-        -str __kode
-        -str __nama
-        +__init__(kode, nama)
-    }
-    class Pelanggan {
-        -bool __member
-        +__init__(kode, nama, member)
-    }
-    class Mekanik
-    class Layanan {
-        -int __tarif_dasar
-        +__init__(kode, nama, tarif_dasar)
-    }
-    class SukuCadang {
-        -int __harga
-        -int __stok
-        +__init__(kode, nama, harga, stok)
-        +ambil(jumlah)
-    }
-    class Kendaraan {
-        <<abstract>>
-        -str __plat_nomor
-        -str __merek
-        -str __pelanggan_kode
-        +__init__(plat_nomor, merek, pelanggan_kode)
-        +tarif_jasa(layanan)*
-    }
-    class Motor {
-        +FAKTOR_JASA = 1
-        +tarif_jasa(layanan)
-    }
-    class Mobil {
-        +FAKTOR_JASA = 2
-        +tarif_jasa(layanan)
-    }
-    class WorkOrder {
-        -__id
-        -Pelanggan __pelanggan
-        -Kendaraan __kendaraan
-        -Mekanik __mekanik
-        -str __status
-        -bool __member_saat_transaksi
-        -RincianWorkOrder __rincian
-        +__init__(pelanggan, kendaraan, mekanik)
-        +ubah_status(tujuan)
-        +tambah_layanan(layanan)
-        +pakai_suku(suku, jumlah)
-        +total()
-    }
-
-    DataBerkode <|-- Pelanggan
-    DataBerkode <|-- Mekanik
-    DataBerkode <|-- Layanan
-    DataBerkode <|-- SukuCadang
-    Kendaraan <|-- Motor
-    Kendaraan <|-- Mobil
-    Pelanggan "1" -- "0..*" Kendaraan : pemilik melalui kode
-    WorkOrder --> Pelanggan : pelanggan servis
-    WorkOrder --> Kendaraan : kendaraan servis
-    WorkOrder --> Mekanik : penanggung jawab
-    WorkOrder ..> Layanan : tambah_layanan
-    WorkOrder ..> SukuCadang : pakai_suku
-    note for Mekanik "Kode, nama, dan constructor diwarisi dari DataBerkode"
-```
+[![Diagram Kelas Bengkel](doc/class-diagram-bengkel.png)
 
 `DataBerkode` menjadi induk pelanggan, mekanik, layanan, dan suku cadang.
 `Motor` dan `Mobil` mewarisi `Kendaraan` dengan perhitungan tarif berbeda.
