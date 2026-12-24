@@ -67,7 +67,7 @@ class Mekanik(DataBerkode):
     """Mewarisi kode dan nama dari DataBerkode tanpa atribut tambahan."""
 
 
-    class Layanan(DataBerkode):
+class Layanan(DataBerkode):
     """Jenis pekerjaan servis dengan tarif dasar dalam rupiah bulat."""
 
     def __init__(self, kode, nama, tarif_dasar):
@@ -187,7 +187,7 @@ class Mobil(Kendaraan):
         return layanan.tarif_dasar * self.FAKTOR_JASA  
 
 
-    class RincianWorkOrder:
+class RincianWorkOrder:
     """Rincian milik work order; simpan harga saat transaksi dilakukan.
 
     Method berawalan _ dipakai oleh WorkOrder. Service menambahkan rincian
@@ -258,7 +258,7 @@ class DiskonJasaMixin:
         return jasa * self.PERSEN_MEMBER // 100 if member else 0  
 
 
-    class WorkOrder(DiskonJasaMixin):
+class WorkOrder(DiskonJasaMixin):
     """Perintah servis yang menghubungkan pelanggan, kendaraan, dan mekanik."""
 
     URUTAN_STATUS = {
