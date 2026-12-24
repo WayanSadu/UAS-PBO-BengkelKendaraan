@@ -196,3 +196,84 @@ class BengkelService:
             k for k in self.semua("kendaraan")
             if k.pelanggan_kode == kode
         ]
+    
+    def buat_servis(self, kode, plat, mekanik):
+        repo = self.pastikan_fitur("work_order", "tambah")
+
+        with self._transaksi(wajib=True):
+            wo = WorkOrder(
+                self.cari("pelanggan", kode),
+                self.cari("kendaraan", plat),
+                self.cari("mekanik", mekanik)
+            )
+
+            return repo.tambah(wo)
+
+    def ubah_status(self, nomor, tujuan):
+        repo = self.pastikan_fitur("work_order", "ubah_status")
+
+        with self._transaksi(wajib=True):
+            wo = self.cari("work_order", nomor)
+            wo.ubah_status(tujuan)
+            repo.ubah_status(wo.id, wo.status)
+
+        return wo
+
+    def tambah_layanan(self, nomor, kode):
+        repo = self.pastikan_fitur("work_order", "tambah_jasa")
+
+        with self._transaksi(wajib=True):
+            wo = self.cari("work_order", nomor)
+            layanan = self.cari("layanan", kode)
+
+            wo.tambah_layanan(layanan)
+
+            repo.tambah_jasa(
+                wo.id,
+                layanan.kode,
+                wo.rincian.jasa[-1][1]
+            )
+
+        return wo
+
+    def pakai_suku(self, nomor, kode, jumlah):
+        repo = self.pastikan_fitur("work_order", "tambah_suku")
+        suku_repo = self.pastikan_fitur("suku_cadang", "ubah")
+
+        with self._transaksi(wajib=True):
+            wo = self.cari("work_order", nomor)
+            suku = self.cari("suku_cadang", kode)
+
+            wo.pakai_suku(suku, jumlah)
+
+            suku_repo.ubah(*self._nilai("suku_cadang", suku))
+
+            repo.tambah_suku(
+                wo.id,
+                suku.kode,
+                jumlah,
+                suku.harga
+            )
+
+        return wo
+
+    def hapus_servis(self, nomor):
+        repo = self.pastikan_fitur("work_order", "hapus")
+
+        with self._transaksi(wajib=True):
+            wo = self.cari("work_order", nomor)
+
+            if (
+                wo.status != "antre"
+                or wo.rincian.jasa
+                or wo.rincian.suku
+            ):
+                raise AturanBisnisError(
+                    "Hanya servis yang masih antre dan tanpa "
+                    "rincian boleh dihapus."
+                )
+
+            repo.hapus(wo.id)
+
+    def tutup(self):
+        self.database.tutup()
