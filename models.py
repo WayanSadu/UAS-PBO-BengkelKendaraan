@@ -255,4 +255,121 @@ class DiskonJasaMixin:
         validasi_bilangan(jasa, "Subtotal jasa", minimum=0)
         if type(member) is not bool:
             raise DataTidakValidError("Status member harus True atau False.")
-        return jasa * self.PERSEN_MEMBER // 100 if member else 0      
+        return jasa * self.PERSEN_MEMBER // 100 if member else 0  
+
+
+    class WorkOrder(DiskonJasaMixin):
+    """Perintah servis yang menghubungkan pelanggan, kendaraan, dan mekanik."""
+
+    URUTAN_STATUS = {
+        "antre": "dikerjakan",
+        "dikerjakan": "selesai",
+        "selesai": "dibayar",
+    }
+
+    def __init__(self, pelanggan, kendaraan, mekanik):
+        for objek, tipe in ((pelanggan, Pelanggan), (kendaraan, Kendaraan),
+                            (mekanik, Mekanik)):
+            if not isinstance(objek, tipe):
+                raise DataTidakValidError(f"Work order memerlukan {tipe.__name__} valid.")
+        if kendaraan.pelanggan_kode != pelanggan.kode:
+            raise AturanBisnisError("Kendaraan bukan milik pelanggan yang dipilih.")
+        self.__id = None
+        self.__pelanggan = pelanggan
+        self.__kendaraan = kendaraan
+        self.__mekanik = mekanik
+        self.__status = "antre"
+        # Status member dicatat agar perubahan profil tidak mengubah tagihan lama.
+        self.__member_saat_transaksi = pelanggan.member
+        self.__rincian = RincianWorkOrder()
+
+    @property
+    def id(self):
+        return self.__id
+
+    @property
+    def pelanggan(self):
+        return self.__pelanggan
+
+    @property
+    def kendaraan(self):
+        return self.__kendaraan
+
+    @property
+    def mekanik(self):
+        return self.__mekanik
+
+    @property
+    def rincian(self):
+        return self.__rincian
+
+    @classmethod
+    def dari_data(cls, pelanggan, kendaraan, mekanik, id_work_order, status,
+                 member_saat_transaksi, rincian_jasa=(), rincian_suku=()):
+        """Bangun kembali objek dari data yang dibaca repository.
+
+        Tidak menjalankan query dan tidak mengurangi stok. ID diberikan oleh
+        database, bukan penghitung yang kembali nol saat program dibuka ulang.
+        """
+        validasi_bilangan(id_work_order, "ID work order")
+        status = validasi_teks(status, "Status tersimpan").lower()
+        if status not in (*cls.URUTAN_STATUS, "dibayar"):
+            raise DataTidakValidError("Status work order tidak dikenal.")
+        if type(member_saat_transaksi) is not bool:
+            raise DataTidakValidError("Status member transaksi harus True atau False.")
+        rincian = RincianWorkOrder.dari_data(rincian_jasa, rincian_suku)
+        if status in ("selesai", "dibayar") and not rincian.jasa:
+            raise DataTidakValidError("Work order selesai harus memiliki layanan.")
+        if status == "antre" and (rincian.jasa or rincian.suku):
+            raise DataTidakValidError("Work order antre belum boleh memiliki rincian.")
+        wo = cls(pelanggan, kendaraan, mekanik)
+        wo.__id = id_work_order
+        wo.__status = status
+        wo.__member_saat_transaksi = member_saat_transaksi
+        wo.__rincian = rincian
+        return wo
+
+    @property
+    def nomor(self):
+        return f"WO{self.id:04d}" if self.id is not None else "Belum disimpan"
+
+    @property
+    def status(self):
+        return self.__status
+
+    @property
+    def member_saat_transaksi(self):
+        return self.__member_saat_transaksi
+
+    def ubah_status(self, tujuan):
+        tujuan = validasi_teks(tujuan, "Status tujuan").lower()
+        if self.URUTAN_STATUS.get(self.status) != tujuan:
+            raise AturanBisnisError(
+                f"Urutan status tidak valid: '{self.status}' ke '{tujuan}'."
+            )
+        if tujuan == "selesai" and not self.rincian.jasa:
+            raise AturanBisnisError("Tambahkan minimal satu layanan sebelum menyelesaikan servis.")
+        self.__status = tujuan
+
+    def _pastikan_sedang_dikerjakan(self):
+        if self.status != "dikerjakan":
+            raise AturanBisnisError(
+                "Jasa dan suku cadang hanya boleh ditambahkan saat status 'dikerjakan'."
+            )
+
+    def tambah_layanan(self, layanan):
+        self._pastikan_sedang_dikerjakan()
+        tarif = self.kendaraan.tarif_jasa(layanan)
+        self.rincian._tambah_jasa(layanan, tarif)
+
+    def pakai_suku(self, suku, jumlah):
+        self._pastikan_sedang_dikerjakan()
+        self.rincian._tambah_suku(suku, jumlah)
+
+    def total(self):
+        jasa = self.rincian.subtotal_jasa()
+        return (jasa - self.hitung_diskon(jasa, self.member_saat_transaksi)
+                + self.rincian.subtotal_suku())
+
+    def __str__(self):
+        return f"{self.nomor} | {self.status} | {self.kendaraan}"    
