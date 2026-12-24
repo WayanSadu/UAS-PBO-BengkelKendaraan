@@ -130,7 +130,7 @@ Diagram ini menampilkan **sembilan class utama beserta atribut utamanya**.
 `DataBerkode` ikut ditampilkan agar kode dan nama yang diwarisi oleh pelanggan,
 mekanik, layanan, serta suku cadang terlihat jelas.
 
-[![Diagram Kelas Bengkel](doc/class-diagram-bengkel.png)
+![Diagram Kelas Bengkel](doc/class-diagram-bengkel.png)
 
 `DataBerkode` menjadi induk pelanggan, mekanik, layanan, dan suku cadang.
 `Motor` dan `Mobil` mewarisi `Kendaraan` dengan perhitungan tarif berbeda.
