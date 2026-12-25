@@ -275,5 +275,91 @@ class BengkelService:
 
             repo.hapus(wo.id)
 
+    def ubah_servis(self, nomor, kode, plat, mekanik):
+        repo = self.pastikan_fitur("work_order", "ubah")
+
+        with self._transaksi(wajib=True):
+            hasil = repo.ubah(
+                self._id(nomor),
+                self._kunci(kode),
+                self._kunci(plat),
+                self._kunci(mekanik)
+            )
+
+        return hasil
+
+    def rincian_jasa(self, nomor):
+        repo = self.pastikan_fitur("work_order", "rincian_jasa")
+        return repo.rincian_jasa(self._id(nomor))
+
+    def rincian_suku(self, nomor):
+        repo = self.pastikan_fitur("work_order", "rincian_suku")
+        return repo.rincian_suku(self._id(nomor))
+
+    def _pastikan_rincian(self, nomor, nomor_rincian, method):
+        wo = self.cari("work_order", nomor)
+        repo = self.pastikan_fitur("work_order", method)
+
+        rincian = getattr(repo, method)(
+            self._id(nomor_rincian)
+        )
+
+        if rincian["work_order_id"] != wo.id:
+            raise AturanBisnisError(
+                "ID rincian bukan milik catatan servis yang dipilih."
+            )
+
+        return rincian
+
+    def ubah_jasa(self, nomor, nomor_rincian, kode):
+        repo = self.pastikan_fitur("work_order", "ubah_jasa")
+
+        with self._transaksi(wajib=True):
+            rincian = self._pastikan_rincian(
+                nomor, nomor_rincian, "cari_rincian_jasa"
+            )
+
+            repo.ubah_jasa(rincian["id"], self._kunci(kode))
+
+            return self.cari("work_order", nomor)
+
+    def hapus_jasa(self, nomor, nomor_rincian):
+        repo = self.pastikan_fitur("work_order", "hapus_jasa")
+
+        with self._transaksi(wajib=True):
+            rincian = self._pastikan_rincian(
+                nomor, nomor_rincian, "cari_rincian_jasa"
+            )
+
+            repo.hapus_jasa(rincian["id"])
+
+            return self.cari("work_order", nomor)
+
+    def ubah_suku(self, nomor, nomor_rincian, kode, jumlah):
+        repo = self.pastikan_fitur("work_order", "ubah_suku")
+
+        with self._transaksi(wajib=True):
+            rincian = self._pastikan_rincian(
+                nomor, nomor_rincian, "cari_rincian_suku"
+            )
+
+            repo.ubah_suku(
+                rincian["id"], self._kunci(kode), jumlah
+            )
+
+            return self.cari("work_order", nomor)
+
+    def hapus_suku(self, nomor, nomor_rincian):
+        repo = self.pastikan_fitur("work_order", "hapus_suku")
+
+        with self._transaksi(wajib=True):
+            rincian = self._pastikan_rincian(
+                nomor, nomor_rincian, "cari_rincian_suku"
+            )
+
+            repo.hapus_suku(rincian["id"])
+
+            return self.cari("work_order", nomor)
+    
     def tutup(self):
         self.database.tutup()

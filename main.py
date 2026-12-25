@@ -1,5 +1,5 @@
 
-"""Anggota 3: menu Rich untuk aplikasi bengkel."""
+"""menu Rich"""
 
 import sqlite3
 
@@ -11,7 +11,7 @@ from rich.text import Text
 from exceptions import BengkelError
 from services import BengkelService, KOLOM
 
-
+# daftar nama data untuk judul tampilan
 NAMA = {
     "pelanggan": "Pelanggan",
     "kendaraan": "Kendaraan",
@@ -21,6 +21,7 @@ NAMA = {
     "work_order": "Catatan servis"
 }
 
+# daftar nama class repository untuk setiap jenis data
 REPOSITORY = {
     "pelanggan": "PelangganRepository",
     "kendaraan": "KendaraanRepository",
@@ -30,16 +31,18 @@ REPOSITORY = {
     "work_order": "WorkOrderRepository"
 }
 
-
+# Muntuk mengubah angka menjadi format rupiah
 def rupiah(nilai):
     return "Rp" + f"{nilai:,}".replace(",", ".")
 
-
+# class untuk mengatur tampilan dan menu aplikasi
 class AplikasiBengkel:
+    # untuk menerima service dan menyiapkan konsol
     def __init__(self, service, console=None):
         self.service = service
         self.console = console or Console()
 
+    # untuk meminta teks atau pilihan dari petugas
     def tanya(self, teks, pilihan=None, default=None):
         opsi = {"console": self.console}
 
@@ -51,6 +54,7 @@ class AplikasiBengkel:
 
         return Prompt.ask(teks, **opsi)
 
+    # untuk meminta input bilangan bulat
     def angka(self, teks, default=None):
         opsi = {"console": self.console}
 
@@ -59,6 +63,7 @@ class AplikasiBengkel:
 
         return IntPrompt.ask(teks, **opsi)
 
+    # untuk membuat dan menampilkan tabel dengan Rich
     def tabel(self, judul, kolom, baris):
         tabel = Table(title=judul, header_style="bold cyan")
 
@@ -76,6 +81,7 @@ class AplikasiBengkel:
         if not ada:
             self.console.print("Belum ada data yang ditampilkan.")
 
+    # untuk menampilkan tabel sesuai jenis data
     def tampil(self, jenis, objek):
         if jenis == "work_order":
             self.tabel(
@@ -109,6 +115,7 @@ class AplikasiBengkel:
                 )
             )
 
+    # untuk formulir pengisian data
     def form(self, jenis, lama=None):
         data = {}
 
@@ -153,7 +160,8 @@ class AplikasiBengkel:
                 )
 
         return data
-    
+
+    # Menangani kesalahan agar aplikasi tetap berjalan.
     def jalankan_aksi(self, aksi):
         """Menangani kesalahan agar menu tetap berjalan."""
         try:
@@ -185,18 +193,36 @@ class AplikasiBengkel:
                 style="green"
             )
 
+    # untuk tampilan menu data atau tampilan tiap tabel
     def menu_data(self, jenis):
+
         while True:
             self.console.rule("Kelola " + NAMA[jenis])
 
+            try:
+                self.tampil(jenis, self.service.semua(jenis))
+
+            except (BengkelError, sqlite3.Error) as error:
+                self.console.print(
+                    "Gagal menampilkan daftar: " + str(error),
+                    style="red",
+                    markup=False
+                )
+                return
+
             self.console.print(
-                "1. Daftar  2. Cari detail  3. Tambah  "
-                "4. Ubah  5. Hapus  0. Kembali"
+                "1. Cari detail\n"
+                "2. Tambah data\n"
+                "3. Ubah data\n"
+                "4. Hapus data\n"
+                "0. Kembali ke menu utama\n"
             )
 
-            pilihan = self.tanya(
-                "Pilihan",
-                ["1", "2", "3", "4", "5", "0"]
+            pilihan = Prompt.ask(
+                "Pilihan nomor menu",
+                choices=["1", "2", "3", "4", "0"],
+                show_choices=False,
+                console=self.console
             )
 
             if pilihan == "0":
@@ -206,39 +232,25 @@ class AplikasiBengkel:
                 lambda: self.aksi_data(jenis, pilihan)
             )
 
+    # untuk menjalankan CRUD data
     def aksi_data(self, jenis, pilihan):
         method = {
-            "1": "semua",
-            "2": "cari",
-            "3": "tambah",
-            "4": "ubah",
-            "5": "hapus"
+            "1": "cari",
+            "2": "tambah",
+            "3": "ubah",
+            "4": "hapus"
         }[pilihan]
 
         self.service.pastikan_fitur(jenis, method)
 
         if pilihan == "1":
-            self.tampil(
-                jenis,
-                self.service.semua(jenis)
-            )
+            kunci = self.tanya("Kode atau plat")
+            objek = self.service.cari(jenis, kunci)
+            self.tampil(jenis, [objek])
+
 
         elif pilihan == "2":
-            self.tampil(
-                jenis,
-                [
-                    self.service.cari(
-                        jenis,
-                        self.tanya("Kode atau plat")
-                    )
-                ]
-            )
-
-        elif pilihan == "3":
-            objek = self.service.tambah(
-                jenis,
-                self.form(jenis)
-            )
+            objek = self.service.tambah(jenis, self.form(jenis))
 
             self.console.print(
                 "Data berhasil ditambahkan.",
@@ -247,7 +259,7 @@ class AplikasiBengkel:
 
             self.tampil(jenis, [objek])
 
-        elif pilihan == "4":
+        elif pilihan == "3":
             kunci = self.tanya("Kode atau plat yang diubah")
 
             lama = self.service.cari(jenis, kunci)
@@ -260,7 +272,7 @@ class AplikasiBengkel:
 
             self.tampil(jenis, [objek])
 
-        else:
+        elif pilihan == "4":
             kunci = self.tanya("Kode atau plat yang dihapus")
 
             self.tampil(
@@ -281,6 +293,7 @@ class AplikasiBengkel:
             else:
                 self.console.print("Penghapusan dibatalkan.")
 
+    # untuk tampilan tagihan.
     def tagihan(self, wo):
         self.console.rule("Rincian " + wo.nomor)
 
@@ -329,6 +342,163 @@ class AplikasiBengkel:
             style="bold green"
         )
 
+    # untuk tampilan detail servis.
+    def detail_servis(self, nomor):
+        while True:
+            wo = self.service.cari("work_order", nomor)
+
+            self.tagihan(wo)
+
+            self.console.print(
+                "\n1. Kelola jasa servis\n"
+                "2. Kelola suku cadang\n"
+                "3. Ubah status\n"
+                "4. Hapus catatan servis\n"
+                "\n0. Kembali ke daftar servis\n"
+            )
+
+            pilihan = Prompt.ask(
+                "Pilih nomor menu",
+                choices=["1", "2", "3", "4", "0"],
+                show_choices=False,
+                console=self.console
+            )
+
+            if pilihan == "0":
+                return
+
+            try:
+                if pilihan == "1":
+                    self.menu_rincian(wo.id, barang=False)
+
+                elif pilihan == "2":
+                    self.menu_rincian(wo.id, barang=True)
+
+                elif pilihan == "3":
+                    self.ubah_status_servis(wo.id)
+
+                elif pilihan == "4":
+                    if self.hapus_catatan_servis(wo.id):
+                        return
+
+            except (BengkelError, sqlite3.Error) as error:
+                self.console.print(
+                    str(error),
+                    style="red",
+                    markup=False
+                )
+
+    # untuk mengubah status servis.
+    def ubah_status_servis(self, nomor):
+        wo = self.service.cari("work_order", nomor)
+        tujuan = wo.URUTAN_STATUS.get(wo.status)
+
+        self.console.rule("Ubah status " + wo.nomor)
+        self.console.print("Status sekarang: " + wo.status.title())
+
+        if tujuan is None:
+            self.console.print(
+                "Servis sudah dibayar. Tidak ada perubahan status berikutnya."
+            )
+            return
+
+        nama_tindakan = {
+            "dikerjakan": "Mulai pengerjaan",
+            "selesai": "Tandai pengerjaan selesai",
+            "dibayar": "Catat pembayaran diterima"
+        }
+
+        self.console.print(
+            "\n1. " + nama_tindakan[tujuan]
+            + "\n0. Kembali ke detail servis\n"
+        )
+
+        pilihan = Prompt.ask(
+            "Pilih nomor menu",
+            choices=["1", "0"],
+            show_choices=False,
+            console=self.console
+        )
+
+        if pilihan == "0":
+            return
+
+        if tujuan == "dibayar":
+            pertanyaan = (
+                f"Pembayaran {rupiah(wo.total())} sudah diterima?"
+            )
+        else:
+            pertanyaan = (
+                "Ubah status menjadi " + tujuan.title() + "?"
+            )
+
+        if self.tanya(pertanyaan, ["y", "t"], "t") != "y":
+            self.console.print("Perubahan status dibatalkan.")
+            return
+
+        self.service.ubah_status(wo.id, tujuan)
+
+        self.console.print(
+            "Status berhasil diubah menjadi " + tujuan.title(),
+            style="green"
+        )
+
+    # untuk menghapus catatan servis
+    def hapus_catatan_servis(self, nomor):
+        wo = self.service.cari("work_order", nomor)
+
+        self.console.rule("Hapus servis " + wo.nomor)
+
+        self.console.print(
+            f"Pelanggan: {wo.pelanggan.nama}\n"
+            f"Kendaraan: {wo.kendaraan.plat_nomor}\n"
+            f"Status: {wo.status.title()}",
+            markup=False
+        )
+
+        if (
+            wo.status != "antre"
+            or wo.rincian.jasa
+            or wo.rincian.suku
+        ):
+            self.console.print(
+                "\nServis tidak dapat dihapus.\n"
+                "Penghapusan hanya untuk servis yang masih antre "
+                "dan belum mempunyai rincian.\n"
+                "\n0. Kembali ke detail servis"
+            )
+
+            Prompt.ask(
+                "Pilih nomor menu",
+                choices=["0"],
+                show_choices=False,
+                console=self.console
+            )
+
+            return False
+
+        self.console.print(
+            "\nCatatan servis ini akan dihapus.\n"
+            "\n1. Ya, hapus catatan servis\n"
+            "0. Batal dan kembali\n"
+        )
+
+        pilihan = Prompt.ask(
+            "Pilih nomor menu",
+            choices=["1", "0"],
+            show_choices=False,
+            console=self.console
+        )
+
+        if pilihan == "0":
+            return False
+
+        self.service.hapus_servis(wo.id)
+        self.console.print("Catatan servis berhasil dihapus.")
+
+        return True
+
+    # untuk membuat servis baru.
     def buat_servis(self):
         self.service.pastikan_fitur("work_order", "tambah")
 
@@ -414,94 +584,198 @@ class AplikasiBengkel:
             self.tanya("Kode mekanik")
         )
 
-        self.tagihan(wo)
+        self.detail_servis(wo.id)
 
+    # untuk menjalankan pilihan menu servis.
     def aksi_servis(self, pilihan):
         if pilihan == "1":
-            self.tampil(
-                "work_order",
-                self.service.semua("work_order")
-            )
-
-        elif pilihan == "3":
             self.buat_servis()
 
-        else:
-            nomor = self.tanya(
-                "Nomor catatan servis, contoh WO0001"
+        elif pilihan == "2":
+            nomor = self.tanya("Nomor servis yang dibuka")
+            self.detail_servis(nomor)
+
+    # untuk memperbaiki data utama catatan servis yang masih antre
+    def koreksi_servis(self, nomor):
+        lama = self.service.cari("work_order", nomor)
+
+        if lama.status != "antre":
+            self.console.print(
+                "Koreksi data hanya untuk servis yang masih antre."
+            )
+            return
+
+        self.tampil("pelanggan", self.service.semua("pelanggan"))
+
+        kode = self.tanya(
+            "Kode pelanggan",
+            default=lama.pelanggan.kode
+        )
+
+        self.tampil(
+            "kendaraan",
+            self.service.kendaraan_pelanggan(kode)
+        )
+
+        plat = self.tanya(
+            "Plat kendaraan",
+            default=lama.kendaraan.plat_nomor
+        )
+
+        self.tampil("mekanik", self.service.semua("mekanik"))
+
+        mekanik = self.tanya(
+            "Kode mekanik",
+            default=lama.mekanik.kode
+        )
+
+        hasil = self.service.ubah_servis(
+            nomor, kode, plat, mekanik
+        )
+
+        self.tagihan(hasil)
+
+    # untuk tampilan rincian jasa dan barang.
+    def menu_rincian(self, nomor, barang=False):
+        wo = self.service.cari("work_order", nomor)
+
+        while True:
+            if barang:
+                rincian = self.service.rincian_suku(nomor)
+                judul = "Suku cadang — " + wo.nomor
+                kolom = ("ID", "Kode", "Barang", "Jumlah", "Harga")
+
+                baris = [
+                    (
+                        r["id"],
+                        r["suku_kode"],
+                        self.service.cari(
+                            "suku_cadang", r["suku_kode"]
+                        ).nama,
+                        r["jumlah"],
+                        rupiah(r["harga_satuan"])
+                    )
+                    for r in rincian
+                ]
+
+            else:
+                rincian = self.service.rincian_jasa(nomor)
+                judul = "Jasa servis — " + wo.nomor
+                kolom = ("ID", "Kode", "Layanan", "Tarif")
+
+                baris = [
+                    (
+                        r["id"],
+                        r["layanan_kode"],
+                        self.service.cari(
+                            "layanan", r["layanan_kode"]
+                        ).nama,
+                        rupiah(r["tarif"])
+                    )
+                    for r in rincian
+                ]
+
+
+            self.tabel(judul, kolom, baris)
+
+            self.console.print(
+                "\n1. Tambah\n"
+                "2. Ubah\n"
+                "3. Hapus\n"
+                "\n0. Kembali ke detail servis\n"
             )
 
-            if pilihan == "2":
-                self.tagihan(
-                    self.service.cari("work_order", nomor)
-                )
+            pilihan = Prompt.ask(
+                "Pilih nomor menu",
+                choices=["1", "2", "3", "0"],
+                show_choices=False,
+                console=self.console
+            )
 
-            elif pilihan == "4":
-                tujuan = self.tanya(
-                    "Status tujuan",
-                    ["dikerjakan", "selesai", "dibayar"]
-                )
+            if pilihan == "0":
+                return
 
-                self.tagihan(
-                    self.service.ubah_status(nomor, tujuan)
-                )
+            self.jalankan_aksi(
+                lambda: self.aksi_rincian(nomor, barang, pilihan)
+            )
 
-            elif pilihan == "5":
-                self.tampil(
-                    "layanan",
-                    self.service.semua("layanan")
-                )
+    # untuk tambah, ubah, dan hapus rincian.
+    def aksi_rincian(self, nomor, barang, pilihan):
+        jenis = "suku_cadang" if barang else "layanan"
 
-                self.tagihan(
-                    self.service.tambah_layanan(
-                        nomor,
-                        self.tanya("Kode layanan")
-                    )
-                )
+        if pilihan == "1":
+            self.tampil(jenis, self.service.semua(jenis))
+            kode = self.tanya("Kode yang ditambahkan")
 
-            elif pilihan == "6":
-                self.tampil(
-                    "suku_cadang",
-                    self.service.semua("suku_cadang")
-                )
+            if barang:
+                jumlah = self.angka("Jumlah pemakaian")
+                self.service.pakai_suku(nomor, kode, jumlah)
 
-                kode = self.tanya("Kode suku cadang")
+            else:
+                self.service.tambah_layanan(nomor, kode)
 
-                self.tagihan(
-                    self.service.pakai_suku(
-                        nomor,
-                        kode,
-                        self.angka("Jumlah pemakaian")
-                    )
+        elif pilihan == "2":
+            nomor_rincian = self.angka("ID rincian dari tabel")
+
+            self.tampil(jenis, self.service.semua(jenis))
+            kode = self.tanya("Kode pengganti")
+
+            if barang:
+                jumlah = self.angka("Jumlah baru")
+                self.service.ubah_suku(
+                    nomor, nomor_rincian, kode, jumlah
                 )
 
             else:
-                self.tagihan(
-                    self.service.cari("work_order", nomor)
+                self.service.ubah_jasa(
+                    nomor, nomor_rincian, kode
                 )
 
-                if self.tanya(
-                    "Hapus catatan antre ini?",
-                    ["y", "t"],
-                    "t"
-                ) == "y":
-                    self.service.hapus_servis(nomor)
-                    self.console.print("Catatan servis dihapus.")
+        elif pilihan == "3":
+            nomor_rincian = self.angka("ID rincian dari tabel")
 
+            if self.tanya(
+                "Hapus rincian ini?", ["y", "t"], "t"
+            ) != "y":
+                self.console.print("Penghapusan dibatalkan.")
+                return
+
+            if barang:
+                self.service.hapus_suku(nomor, nomor_rincian)
+
+            else:
+                self.service.hapus_jasa(nomor, nomor_rincian)
+
+    # untuk tampilan daftar servis.
     def menu_servis(self):
         while True:
             self.console.rule("Catatan servis")
 
+            try:
+                self.tampil(
+                    "work_order",
+                    self.service.semua("work_order")
+                )
+
+            except (BengkelError, sqlite3.Error) as error:
+                self.console.print(
+                    str(error),
+                    style="red",
+                    markup=False
+                )
+                return
+
             self.console.print(
-                "1. Daftar  2. Detail/tagihan  3. Buat baru  "
-                "4. Ubah status\n"
-                "5. Tambah layanan  6. Pakai barang  "
-                "7. Hapus antre  0. Kembali"
+                "\n1. Buat servis baru\n"
+                "2. Buka servis yang sudah ada\n"
+                "\n0. Kembali ke menu utama\n"
             )
 
-            pilihan = self.tanya(
-                "Pilihan",
-                [str(i) for i in range(8)]
+            pilihan = Prompt.ask(
+                "Pilih nomor menu",
+                choices=["1", "2", "0"],
+                show_choices=False,
+                console=self.console
             )
 
             if pilihan == "0":
@@ -511,6 +785,7 @@ class AplikasiBengkel:
                 lambda: self.aksi_servis(pilihan)
             )
 
+    # untuk tampilan menu utama
     def jalankan(self):
         try:
             while True:
@@ -557,6 +832,7 @@ class AplikasiBengkel:
                 "Aplikasi ditutup. Koneksi database ditutup."
             )
 
+# Ini untuk menyiapkan database dan service.
 def buat_service():
     # Import ditunda agar class tampilan dapat diuji.
     from database import Database
@@ -586,7 +862,7 @@ def buat_service():
         db.tutup()
         raise
 
-
+#untuk memulai aplikasi
 def main():
     console = Console()
 
@@ -604,6 +880,6 @@ def main():
 
     return 0
 
-
+# untuk menjalankan program.
 if __name__ == "__main__":
     raise SystemExit(main())
