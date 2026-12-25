@@ -49,12 +49,21 @@ UAS-PBO-BengkelKendaraan/
 │   └── work_order_repository.py
 ├── doc/
 │   ├── class-diagram-bengkel.png
-│   ├── diagram_kelas.md
-│   └── screenshots/             # Tempat screenshot asli fitur
-│       └── .gitkeep             # Menyimpan folder kosong di Git
-└── data/                         # Dibuat otomatis ketika Database digunakan
-    └── bengkel.db                # Database lokal, diabaikan oleh Git
+│   └── screenshots/
+│       ├── menu-utama.jpeg
+│       ├── data-master.jpeg
+│       ├── catatan-servis.jpeg
+│       ├── pemakaian-suku.jpeg
+│       ├── tagihan.jpeg
+│       └── penanganan-kesalahan.jpeg
+└── data/
+    └── bengkel.db
 ```
+
+Folder `doc/screenshots/` menyimpan tangkapan layar aplikasi.
+Folder `data/` dan file `bengkel.db` dibuat otomatis saat aplikasi dijalankan.
+File database diabaikan oleh Git sehingga setiap komputer memiliki data lokal
+masing-masing.
 
 `models.py` mengatur objek dan validasinya. Folder `repositories/` berisi
 operasi penyimpanan dan pembacaan database. `services.py` mengatur proses
