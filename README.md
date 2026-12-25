@@ -190,38 +190,38 @@ Berikut fitur utama aplikasi beserta tangkapan layarnya.
 
 Menampilkan pilihan pengelolaan data, servis, dan opsi keluar.
 
-![Menu utama](doc/screenshots/menu-utama.png)
+![Menu utama](doc/screenshots/menu-utama.jpeg)
 
 ### Pengelolaan data
 
 Menambah, melihat, mencari, mengubah, dan menghapus pelanggan, kendaraan,
 mekanik, layanan, serta suku cadang.
 
-![Pengelolaan data](doc/screenshots/data-master.png)
+![Pengelolaan data](doc/screenshots/data-master.jpeg)
 
 ### Proses servis
 
 Mengelola catatan servis, status pengerjaan, dan rincian jasa.
 
-![Proses servis](doc/screenshots/catatan-servis.png)
+![Proses servis](doc/screenshots/catatan-servis.jpeg)
 
 ### Pemakaian suku cadang
 
 Mencatat barang yang digunakan dan menyesuaikan stoknya.
 
-![Pemakaian suku cadang](doc/screenshots/pemakaian-suku.png)
+![Pemakaian suku cadang](doc/screenshots/pemakaian-suku.jpeg)
 
 ### Tagihan servis
 
 Menampilkan biaya jasa, suku cadang, diskon member, dan total tagihan.
 
-![Tagihan servis](doc/screenshots/tagihan.png)
+![Tagihan servis](doc/screenshots/tagihan.jpeg)
 
 ### Penanganan kesalahan
 
 Menampilkan pesan saat data tidak valid, stok kurang, atau data tidak ditemukan.
 
-![Penanganan kesalahan](doc/screenshots/penanganan-kesalahan.png)
+![Penanganan kesalahan](doc/screenshots/penanganan-kesalahan.jpeg)
 
 ## 5. Pembagian tugas dan kontribusi
 
