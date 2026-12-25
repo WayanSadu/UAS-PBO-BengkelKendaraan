@@ -184,8 +184,7 @@ mengubah perhitungan tagihan lama.
 
 ## 4. Fitur dan tangkapan layar
 
-Tambahkan screenshot asli aplikasi di folder `doc/screenshots/` sesuai nama file berikut.
-Gambar di bawah masih berupa template; menu utama masih dikembangkan.
+Berikut fitur utama aplikasi beserta tangkapan layarnya.
 
 ### Menu utama
 
@@ -228,15 +227,10 @@ Menampilkan pesan saat data tidak valid, stok kurang, atau data tidak ditemukan.
 
 | Anggota | Branch | Tanggung jawab utama |
 |---|---|---|
-| Anggota 1 — nama lengkap belum diisi | `model-oop-panji` | Class domain, empat pilar OOP, validasi, dan custom exception. Menyiapkan penjelasan class untuk laporan. |
-| Wayan Sadu — anggota 2 | `database-sadu` | Koneksi SQLite, delapan tabel, hubungan data, CRUD repository, dan menu percobaan CRUD. Menyiapkan penjelasan struktur database untuk laporan. |
-| Anggota 3 — nama lengkap belum diisi | `surya` | Service, alur servis, transaksi penggunaan stok, dan tampilan TUI Rich. Menyiapkan penjelasan fitur dan cara menjalankan. |
-| Seluruh anggota | Branch masing-masing | Pengujian integrasi, laporan akhir, tangkapan layar, presentasi, dan pemahaman kode. |
-
-Nama lengkap dan identitas akademik dilengkapi oleh kelompok. Tabel ini perlu
-disesuaikan jika tanggung jawab atau kontribusi aktual berubah. Setiap anggota
-melakukan commit dari akun masing-masing dan menggabungkan pekerjaan melalui
-pull request. Riwayat commit dan PR pada repository menjadi bukti kontribusi.
+| Anggota 1 — Gusti Ngurah Panji Widyastantra (2501010022) | `model-oop-panji` | Class domain, empat pilar OOP, validasi, dan custom exception. Menyiapkan penjelasan class untuk laporan. |
+| Anggota 2 — I Wayan Sadu Windhuarta (2501010010) | `database-sadu` | Koneksi SQLite, delapan tabel, hubungan data, CRUD repository, dan menu percobaan CRUD. Menyiapkan penjelasan struktur database untuk laporan. |
+| Anggota 3 — I Putu Surya Saputra (2501010019) | `surya` | Service, alur servis, transaksi penggunaan stok, dan tampilan TUI Rich. Menyiapkan penjelasan fitur dan cara menjalankan. |
+| Seluruh anggota | Branch masing-masing | Pengujian integrasi, laporan akhir, tangkapan layar. |
 
 ## 6. Instalasi dan cara menjalankan
 
@@ -270,30 +264,29 @@ tabel tidak memasukkan data contoh otomatis dan tidak menghapus isi tabel yang
 sudah ada. File `.db` diabaikan oleh Git; setiap komputer menggunakan data lokal
 masing-masing. Menjalankan penyiapan di komputer baru menghasilkan tabel kosong.
 
-### Menjalankan fitur yang sudah tersedia
+### Menjalankan aplikasi
 
-```bash
-./.venv/Scripts/python.exe uji_repository.py
-```
-
-Menu percobaan menyediakan pelanggan, mekanik, kendaraan, layanan, suku cadang,
-catatan servis, rincian jasa, dan rincian suku cadang. Pilih `0` untuk kembali
-atau keluar. Operasi pada menu menggunakan database lokal proyek.
-
-Urutan mencoba satu servis: siapkan pelanggan, mekanik, kendaraan milik pelanggan,
-layanan, dan suku cadang; buat servis; ubah status menjadi `dikerjakan`; tambahkan
-jasa dan barang; periksa tagihan; kemudian ubah menjadi `selesai` dan `dibayar`.
-
-### Aplikasi utama Rich
-
-File masuk yang disiapkan untuk aplikasi utama adalah:
+Jalankan perintah berikut dari folder proyek:
 
 ```bash
 ./.venv/Scripts/python.exe main.py
 ```
 
-**Pada versi saat README ini dibuat, perintah tersebut belum membuka menu utama.**
-`main.py` masih mendefinisikan kerangka class tampilan; perulangan menu, fungsi
-penghubung database/service/repository, dan pemanggilan awal aplikasi masih
-perlu diselesaikan oleh anggota 3. Perbarui petunjuk dan status ini setelah
-aplikasi utama dapat dijalankan.
+Menu utama menyediakan pengelolaan pelanggan, kendaraan, mekanik, layanan,
+suku cadang, serta catatan servis dan tagihan. Pilih `0` untuk keluar.
+
+Urutan penggunaan:
+1. Daftarkan pelanggan dan kendaraannya.
+2. Siapkan data mekanik, layanan, dan suku cadang.
+3. Buat catatan servis dengan memilih pelanggan, kendaraan, dan mekanik.
+4. Ubah status menjadi `dikerjakan`, kemudian tambahkan jasa dan suku cadang.
+5. Periksa tagihan dan ubah status menjadi `selesai`.
+6. Setelah pembayaran diterima, ubah status menjadi `dibayar`.
+
+### Menu percobaan CRUD, opsional
+
+Untuk mencoba operasi repository selama pengembangan:
+
+```bash
+./.venv/Scripts/python.exe uji_repository.py
+```
