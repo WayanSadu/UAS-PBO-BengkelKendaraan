@@ -16,8 +16,7 @@ kemudian membuat catatan servis, menentukan mekanik, menambahkan jasa dan suku
 cadang, serta menyelesaikan proses sampai pembayaran. Satu pelanggan dapat
 mempunyai lebih dari satu kendaraan dan melakukan servis berkali-kali.
 
-**Status draf:** fitur dapat dicoba melalui `uji_repository.py`. Menu utama Rich
-masih dikembangkan; tangkapan layar dan nama lengkap anggota 1 serta 3 belum dilengkapi.
+
 
 ### Teknologi dan struktur proyek
 
@@ -25,7 +24,7 @@ masih dikembangkan; tangkapan layar dan nama lengkap anggota 1 serta 3 belum dil
 |---|---|
 | Python 3 | Bahasa pemrograman dan penerapan OOP. |
 | SQLite melalui modul `sqlite3` | Penyimpanan data lokal dan transaksi. |
-| Rich | Formulir input dan tampilan tabel pada aplikasi utama yang dikembangkan. |
+| Rich | Menampilkan menu, formulir input, dan tabel pada terminal. |
 | Git dan GitHub | Branch anggota, riwayat commit, pull request, dan integrasi. |
 | DB Browser for SQLite, opsional | Membantu pengembang memeriksa isi database. |
 
@@ -57,10 +56,10 @@ UAS-PBO-BengkelKendaraan/
     └── bengkel.db                # Database lokal, diabaikan oleh Git
 ```
 
-`models.py` mengatur objek dan validasinya. Repository menjalankan query database.
-`services.py` mengatur proses aplikasi dengan menggunakan model dan repository.
-`main.py` disiapkan sebagai tampilan aplikasi utama. Menu `uji_repository.py`
-digunakan untuk mencoba repository secara langsung selama pengembangan.
+`models.py` mengatur objek dan validasinya. Folder `repositories/` berisi
+operasi penyimpanan dan pembacaan database. `services.py` mengatur proses
+aplikasi. `main.py` menampilkan menu utama dan menerima input petugas.
+`uji_repository.py` digunakan untuk mencoba operasi CRUD selama pengembangan.
 
 ## 2. Daftar class, tanggung jawab, dan hubungan
 
@@ -92,7 +91,7 @@ digunakan untuk mencoba repository secara langsung selama pengembangan.
 | `SukuCadangRepository` | `repositories/suku_cadang_repository.py` | CRUD suku cadang, harga, dan stok. |
 | `WorkOrderRepository` | `repositories/work_order_repository.py` | Mengelola catatan servis dan kedua tabel rincian; memulihkan objek `WorkOrder` dari database. Menggunakan lima repository master. |
 | `BengkelService` | `services.py` | Menghubungkan proses aplikasi dengan model, repository, dan transaksi database. |
-| `AplikasiBengkel` | `main.py` | Kerangka tampilan Rich yang menerima objek service. Menu lengkap masih dikembangkan. |
+| `AplikasiBengkel` | `main.py` | Menampilkan menu utama, pengelola data, catatan servis, rincian jasa, pemakaian suku cadang, dan tagihan melalui Rich. |
 
 Semua repository dalam satu proses menggunakan koneksi database yang sama.
 Pada alur service, penyimpanan stok dan rincian suku cadang berada dalam satu
@@ -121,8 +120,9 @@ transaksi agar keduanya berhasil bersama atau dibatalkan bersama.
 
 Enam class pertama berada di `exceptions.py`. `FiturBelumSiapError` berada di
 `services.py`. Model memakai `raise` saat data atau aturan tidak sesuai.
-Menu percobaan menangkap exception dan menampilkan pesan; koneksi ditutup
-melalui `finally`. Pada penyiapan database, `else` menampilkan keberhasilan.
+Program utama menangkap exception dan menampilkan pesan kesalahan.
+Blok `else` menampilkan pesan ketika operasi berhasil, sedangkan `finally`
+menutup koneksi database ketika aplikasi berakhir.
 
 ### Diagram kelas
 
