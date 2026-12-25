@@ -153,3 +153,130 @@ class AplikasiBengkel:
                 )
 
         return data
+    
+    def jalankan_aksi(self, aksi):
+        """Menangani kesalahan agar menu tetap berjalan."""
+        try:
+            aksi()
+
+        except BengkelError as error:
+            self.console.print(
+                str(error),
+                style="red",
+                markup=False
+            )
+
+        except sqlite3.IntegrityError:
+            self.console.print(
+                "Data ditolak: identitas ganda, data masih dipakai, "
+                "atau nilai tidak sesuai aturan.",
+                style="red"
+            )
+
+        except sqlite3.Error:
+            self.console.print(
+                "Penyimpanan gagal. Periksa akses database dan coba kembali.",
+                style="red"
+            )
+
+        else:
+            self.console.print(
+                "Proses selesai.",
+                style="green"
+            )
+
+    def menu_data(self, jenis):
+        while True:
+            self.console.rule("Kelola " + NAMA[jenis])
+
+            self.console.print(
+                "1. Daftar  2. Cari detail  3. Tambah  "
+                "4. Ubah  5. Hapus  0. Kembali"
+            )
+
+            pilihan = self.tanya(
+                "Pilihan",
+                ["1", "2", "3", "4", "5", "0"]
+            )
+
+            if pilihan == "0":
+                return
+
+            self.jalankan_aksi(
+                lambda: self.aksi_data(jenis, pilihan)
+            )
+
+    def aksi_data(self, jenis, pilihan):
+        method = {
+            "1": "semua",
+            "2": "cari",
+            "3": "tambah",
+            "4": "ubah",
+            "5": "hapus"
+        }[pilihan]
+
+        self.service.pastikan_fitur(jenis, method)
+
+        if pilihan == "1":
+            self.tampil(
+                jenis,
+                self.service.semua(jenis)
+            )
+
+        elif pilihan == "2":
+            self.tampil(
+                jenis,
+                [
+                    self.service.cari(
+                        jenis,
+                        self.tanya("Kode atau plat")
+                    )
+                ]
+            )
+
+        elif pilihan == "3":
+            objek = self.service.tambah(
+                jenis,
+                self.form(jenis)
+            )
+
+            self.console.print(
+                "Data berhasil ditambahkan.",
+                style="green"
+            )
+
+            self.tampil(jenis, [objek])
+
+        elif pilihan == "4":
+            kunci = self.tanya("Kode atau plat yang diubah")
+
+            lama = self.service.cari(jenis, kunci)
+
+            objek = self.service.ubah(
+                jenis,
+                kunci,
+                self.form(jenis, lama)
+            )
+
+            self.tampil(jenis, [objek])
+
+        else:
+            kunci = self.tanya("Kode atau plat yang dihapus")
+
+            self.tampil(
+                jenis,
+                [self.service.cari(jenis, kunci)]
+            )
+
+            if self.tanya(
+                "Hapus data ini?",
+                ["y", "t"],
+                "t"
+            ) == "y":
+
+                self.service.hapus(jenis, kunci)
+
+                self.console.print("Data dihapus.")
+
+            else:
+                self.console.print("Penghapusan dibatalkan.")
